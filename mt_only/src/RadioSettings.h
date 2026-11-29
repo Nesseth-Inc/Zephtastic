@@ -151,15 +151,16 @@ struct RadioSettings {
   }
 
   static int effectivePower(const Request &request, bool t096) {
-    const int boardDefault = t096 ? -9 : 2;
+    // The T096 external PA uses a fixed SX1262 drive, including during retunes.
+    if (t096) return -9;
+    constexpr int boardDefault = 2;
     const auto *region = radio::RegionPolicy::lookup(request.regionCode);
     if (!region || !radio::RegionPolicy::softwareUsableOnSx126x(*region, false, false))
       return boardDefault;
     const int selected = request.powerSpecified
         ? ManualLoRa::regionalPower(request.power, region->powerLimitDbm, false)
         : boardDefault;
-    // Both supported board profiles bind SX1262. Preserve their legacy
-    // minimum and cap at the selected region's stock limit and SX1262 maximum.
+    // Bound the regional request to the SX1262 drive range.
     return selected < -9 ? -9 : selected > 22 ? 22 : selected;
   }
 

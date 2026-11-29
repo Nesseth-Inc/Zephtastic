@@ -30,7 +30,7 @@ void legacyConfigAssertions(const uint8_t *raw, size_t n)
     if (std::memcmp(up.bytes + 3, raw + 3, 571) != 0)
         fail("legacy bytes 3..573 were not preserved");
 
-    // 4. Unspecified-power board defaults (defaults, not caps): -9 dBm on
+    // 4. Unspecified-power board defaults: -9 dBm on
     //    T096, +2 dBm on XIAO.
     if (up.effectivePower(true) != -9)
         fail("T096 unspecified-power default is not -9 dBm");

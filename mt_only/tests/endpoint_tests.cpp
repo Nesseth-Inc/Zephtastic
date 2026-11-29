@@ -225,8 +225,8 @@ int main() {
       p.id=id;p.to=OURS;p.which_payload_variant=meshtastic_MeshPacket_decoded_tag;p.decoded.portnum=meshtastic_PortNum_ADMIN_APP;
       auto b=pb_ostream_from_buffer(p.decoded.payload.bytes,sizeof(p.decoded.payload.bytes));assert(pb_encode(&b,meshtastic_AdminMessage_fields,&a));p.decoded.payload.size=b.bytes_written;input(f->c,r,200);
     };
-    assert(f->s.armEndpoint(false));configure(1,50);assert(results(f->h,50,0)==1&&f->s.endpointArmed()&&f->s.config.effectivePower(true)==1);
-    configure(-8,51);assert(results(f->h,51,0)==1&&f->s.endpointArmed()&&f->s.config.effectivePower(true)==-8);
+    assert(f->s.armEndpoint(false));configure(1,50);assert(results(f->h,50,0)==1&&f->s.endpointArmed()&&f->s.config.radioRequest().power==1&&f->s.config.effectivePower(true)==-9);
+    configure(-8,51);assert(results(f->h,51,0)==1&&f->s.endpointArmed()&&f->s.config.radioRequest().power==-8&&f->s.config.effectivePower(true)==-9);
     configure(-9,52);assert(results(f->h,52,0)==1&&f->s.endpointArmed()&&f->s.config.effectivePower(true)==-9);
     f->text(1,PEER,true,300);f->s.poll(500,0);f->done(501);f->rx(f->wire(PEER,OURS,101,1),600);f->clients();assert(results(f->h,1,0,PEER)==1);
     f->s.stop();assert(f->s.start(false,1000)&&!f->s.endpointArmed());configure(0,53);assert(results(f->h,53,0)==1&&f->s.endpointArmed());

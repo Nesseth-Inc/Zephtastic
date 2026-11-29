@@ -54,14 +54,14 @@ int main(){
  for(bool ble:{false,true})for(unsigned preset:{2u,17u}){
   auto f=std::make_unique<Fixture>();f->radio.configurable=true;f->provision();auto a=radioConfig(preset,105);a.set_config.payload_variant.lora.bandwidth=125;
   f->admin(a,ble);assert((ble?f->ble:f->usb).error()==0);const auto &cfg=f->service.config;
-  assert(cfg.modemPreset()==0&&cfg.channelNumber()==20&&cfg.usePreset()&&cfg.radioRequest().bandwidth==125&&cfg.effectivePower(true)==22&&!f->radio.sends);
+  assert(cfg.modemPreset()==0&&cfg.channelNumber()==20&&cfg.usePreset()&&cfg.radioRequest().bandwidth==125&&cfg.effectivePower(false)==22&&cfg.effectivePower(true)==-9&&!f->radio.sends);
   const auto l=radioGetter(*f,!ble);assert(l.use_preset&&unsigned(l.modem_preset)==0&&l.channel_num==20&&l.bandwidth==125&&l.tx_power==30);
  }
  group("stock Admin normalizes unsupported presets and oversized channels while retaining preset bandwidth and auto power");
  for(bool ble:{false,true})for(uint32_t bandwidth:{8u,10u,16u,21u,31u,42u,62u,125u,250u,500u}){
   auto f=std::make_unique<Fixture>();f->radio.configurable=true;f->provision();auto a=radioConfig(0,0);auto &l=a.set_config.payload_variant.lora;
   l.use_preset=false;l.bandwidth=bandwidth;l.spread_factor=9;l.coding_rate=5;l.override_frequency=915;l.frequency_offset=0.125f;l.tx_power=30;
-  f->admin(a,ble);assert((ble?f->ble:f->usb).error()==0);const auto &cfg=f->service.config;assert(!cfg.usePreset()&&cfg.channelNumber()==0&&cfg.effectivePower(true)==22&&!strcmp(cfg.effectivePrimaryName(),"Custom"));
+  f->admin(a,ble);assert((ble?f->ble:f->usb).error()==0);const auto &cfg=f->service.config;assert(!cfg.usePreset()&&cfg.channelNumber()==0&&cfg.effectivePower(false)==22&&cfg.effectivePower(true)==-9&&!strcmp(cfg.effectivePrimaryName(),"Custom"));
   const auto got=radioGetter(*f,!ble);assert(!got.use_preset&&got.bandwidth==bandwidth&&got.spread_factor==9&&got.coding_rate==5&&got.override_frequency==915&&got.frequency_offset==0.125f&&got.tx_power==30);
   mt::LoRaPresets::Profile profile{};mt::USChannelSelection selected{};assert(cfg.resolveRadio(profile,selected)&&selected.frequencyHz==915125000&&profile.spreadingFactor==9&&profile.codingDenominator==5);
   mt::SettingsJournal reboot;assert(!reboot.load(f->backend)&&reboot.config().same(cfg)&&f->service.receiving()&&!f->radio.sends);
@@ -70,7 +70,7 @@ int main(){
  for(int power:{-128,-9,0,2,30,127}){
   auto f=std::make_unique<Fixture>();f->radio.configurable=true;f->provision();auto a=radioConfig(0);auto &l=a.set_config.payload_variant.lora;l.use_preset=false;l.tx_power=power;
   f->admin(a);assert(f->usb.error()==0);const auto got=radioGetter(*f,true);assert(!got.use_preset&&got.bandwidth==250&&got.spread_factor==11&&got.coding_rate==5&&got.tx_power==(power==0||power>30?30:power));
-  assert(f->service.config.effectivePower(true)==(power< -9?-9:power==0||power>22?22:power)&&!f->radio.sends);
+  assert(f->service.config.effectivePower(true)==-9&&!f->radio.sends);
  }
  group("manual defaults normalize zero fields and getter regional power remains distinct from chip power");
  {auto f=std::make_unique<Fixture>();f->radio.configurable=true;f->provision();assert(f->service.start(false,0));f->begin();const auto writes=f->backend.writes;f->admin(radioConfig(4,0));assert(f->usb.error()==0&&f->edit.open()&&f->edit.dirty()&&f->backend.writes==writes&&f->service.config.modemPreset()==4&&f->radio.selected.modemPreset()==4);f->commit();assert(f->usb.error()==0&&!f->edit.open());mt::SettingsJournal reboot;assert(!reboot.load(f->backend)&&reboot.config().modemPreset()==4&&reboot.config().channelNumber()==0&&!f->radio.sends);}
