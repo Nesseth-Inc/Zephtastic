@@ -70,6 +70,28 @@ int main() {
     assert(applied.tx_power==(CONFIG_BOARD_HELTEC_T096?-9:2)&&applied.preamble_len==16&&applied.sync_word==0x2b);
   }
   group("ten US presets persist and exact native configure/start applies frequency/BW/SF/CR with retained board power");
+  // Use one adapter across home -> target -> home. start() passes each
+  // staged modem config to the fake driver, just as both beacon retunes do.
+  for (int requested : {-128, -9, -2, 0, 8, 22, 127}) {
+    NativeAdapter adapter;
+    mt::Config config = initial;
+    for (uint32_t region : {1u, 2u, 1u}) {
+      auto request = config.radioRequest();
+      request.regionCode = region;
+      request.channel = 1;
+      request.powerSpecified = true;
+      request.power = requested;
+      assert(config.setRadio(request));
+      const auto stored = config.radioRequest().power;
+      assert(stored == (requested == 0 || requested > 30 ? 30 : requested));
+      const int regionLimit = region == 2 ? 10 : 22;
+      const int otherDrive = stored < -9 ? -9 : stored > regionLimit ? regionLimit : stored;
+      assert(adapter.configure(config) == 0 && adapter.start() == 0);
+      assert(applied.tx_power == (CONFIG_BOARD_HELTEC_T096 ? -9 : otherDrive));
+      assert(region == 2 ? applied.frequency < 500000000 : applied.frequency > 900000000);
+    }
+  }
+  group("T096 fixed drive and other-board power at native driver on US/EU433/US retunes");
   for(unsigned precision:{0u,1u,15u,32u}){auto c=initial;c.bytes[122]=uint8_t(precision);c.seal();mt::Config out;NativeAdapter a;
     assert(mt::Config::decode(c.bytes,sizeof(c),out)&&out.same(c)&&out.primaryPositionPrecision()==precision&&!out.positionPrecision(0));
     configCalls=0;assert(a.configure(out)==0&&configCalls==0);}

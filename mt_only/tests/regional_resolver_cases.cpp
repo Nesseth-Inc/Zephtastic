@@ -276,8 +276,10 @@ int main() {
   assert(RadioSettings::effectivePower(power, false) == 2);
   power.powerSpecified = true;
   power.power = 30;
-  assert(RadioSettings::effectivePower(power, true) == 22);
+  assert(RadioSettings::effectivePower(power, true) == -9);
+  assert(RadioSettings::effectivePower(power, false) == 22);
   power.regionCode = 2; // stock EU_433 cap is 10 dBm
-  assert(RadioSettings::effectivePower(power, true) == 10);
+  assert(RadioSettings::effectivePower(power, true) == -9);
+  assert(RadioSettings::effectivePower(power, false) == 10);
   group("US board defaults are preserved and regional power limits cap SX1262 output");
 }
