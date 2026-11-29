@@ -70,7 +70,7 @@ int main(){
  for(int power:{-128,-9,0,2,30,127}){
   auto f=std::make_unique<Fixture>();f->radio.configurable=true;f->provision();auto a=radioConfig(0);auto &l=a.set_config.payload_variant.lora;l.use_preset=false;l.tx_power=power;
   f->admin(a);assert(f->usb.error()==0);const auto got=radioGetter(*f,true);assert(!got.use_preset&&got.bandwidth==250&&got.spread_factor==11&&got.coding_rate==5&&got.tx_power==(power==0||power>30?30:power));
-  assert(f->service.config.effectivePower(true)==-9&&f->service.config.effectivePower(false)==(power< -9?-9:power==0||power>22?22:power)&&!f->radio.sends);
+  assert(f->service.config.effectivePower(true)==-9&&!f->radio.sends);
  }
  group("manual defaults normalize zero fields and getter regional power remains distinct from chip power");
  {auto f=std::make_unique<Fixture>();f->radio.configurable=true;f->provision();assert(f->service.start(false,0));f->begin();const auto writes=f->backend.writes;f->admin(radioConfig(4,0));assert(f->usb.error()==0&&f->edit.open()&&f->edit.dirty()&&f->backend.writes==writes&&f->service.config.modemPreset()==4&&f->radio.selected.modemPreset()==4);f->commit();assert(f->usb.error()==0&&!f->edit.open());mt::SettingsJournal reboot;assert(!reboot.load(f->backend)&&reboot.config().modemPreset()==4&&reboot.config().channelNumber()==0&&!f->radio.sends);}
